@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Senior Data Processing & Architecture - Interview Prep Guide</title>
+    <meta name="description" content="A comprehensive, interactive interview preparation guide for Senior Data Engineers and Architects covering multi-tenancy, Spark internals, Delta Lake, data modeling, CDC, and orchestration.">
+    
+    <!-- Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #090d16;
+            --panel: rgba(15, 23, 42, 0.75);
+            --panel-border: rgba(51, 65, 85, 0.4);
+            --panel-hover: rgba(30, 41, 59, 0.8);
+            --text-primary: #f8fafc;
+            --text-muted: #94a3b8;
+            
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.15);
+            --primary-hover: #4f46e5;
+            
+            --accent-cyan: #06b6d4;
+            --accent-cyan-glow: rgba(6, 182, 212, 0.15);
+            --accent-emerald: #10b981;
+            --accent-emerald-glow: rgba(16, 185, 129, 0.15);
+            --accent-purple: #a855f7;
+            --accent-purple-glow: rgba(168, 85, 247, 0.15);
+            --accent-rose: #f43f5e;
+            
+            --code-bg: #0f172a;
+            --sidebar-width: 320px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(99, 102, 241, 0.05) 0px, transparent 50%),
+                radial-gradient(at 90% 80%, rgba(6, 182, 212, 0.05) 0px, transparent 50%),
+                radial-gradient(at 50% 50%, rgba(168, 85, 247, 0.03) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* --- Scrollbar styling --- */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27354f;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3b4e72;
+        }
+
+        /* --- Layout --- */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* --- Sidebar Navigation & Prep Progress --- */
+        aside.sidebar {
+            width: var(--sidebar-width);
+            background: rgba(15, 23, 42, 0.9);
+            border-right: 1px solid var(--panel-border);
+            padding: 24px;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+            overflow-y: auto;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .brand-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--primary), var(--accent-cyan));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 16px;
+            color: #fff;
+        }
+
+        .brand-title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Search Bar */
+        .search-container {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            background: #0d1527;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 10px 14px 10px 36px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-glow);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Progress Card */
+        .progress-card {
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .progress-bar-bg {
+            height: 8px;
+            background: #0d1527;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent-cyan));
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        /* Sidebar Nav List */
+        .nav-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-grow: 1;
+        }
+
+        .nav-item-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            border-radius: 8px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .nav-item-link:hover, .nav-item-link.active {
+            color: var(--text-primary);
+            background: rgba(99, 102, 241, 0.08);
+        }
+
+        .nav-item-link.active {
+            border-left: 3px solid var(--primary);
+            background: rgba(99, 102, 241, 0.12);
+        }
+
+        .nav-checkbox {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border: 1.5px solid var(--text-muted);
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .nav-checkbox:checked {
+            background: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+        }
+
+        .nav-checkbox:checked::after {
+            content: "✓";
+            color: #000;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        /* Notepad Section in Sidebar */
+        .notes-widget {
+            margin-top: auto;
+            border-top: 1px solid var(--panel-border);
+            padding-top: 15px;
+        }
+
+        .notes-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .notes-textarea {
+            width: 100%;
+            height: 120px;
+            background: #0d1527;
+            border: 1px solid var(--panel-border);
+            border-radius: 6px;
+            padding: 8px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 12px;
+            resize: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .notes-textarea:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+        }
+
+        /* --- Main Content Section --- */
+        main.main-content {
+            margin-left: var(--sidebar-width);
+            flex-grow: 1;
+            padding: 40px;
+            max-width: calc(100% - var(--sidebar-width));
+        }
+
+        header.hero {
+            margin-bottom: 40px;
+            position: relative;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .badge-top {
+            display: inline-block;
+            background: var(--primary-glow);
+            color: var(--primary);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 15px;
+        }
+
+        .hero h1 {
+            font-size: 40px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            line-height: 1.1;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #fff 30%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            font-size: 16px;
+            max-width: 800px;
+        }
+
+        /* Filter Controls */
+        .controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            background: rgba(30, 41, 59, 0.4);
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid var(--panel-border);
+        }
+
+        .filter-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 6px 12px;
+            font-size: 13px;
+            font-weight: 500;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .filter-btn.active {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .mode-toggle-btn {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid var(--panel-border);
+            color: var(--text-primary);
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .mode-toggle-btn:hover {
+            background: rgba(51, 65, 85, 0.8);
+            border-color: var(--primary);
+        }
+
+        /* --- Card Architecture --- */
+        .content-card {
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 35px;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+            position: relative;
+        }
+
+        .content-card:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        .card-anchor {
+            position: absolute;
+            top: -100px;
+        }
+
+        .card-header-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .card-title-group h2 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: var(--text-primary);
+        }
+
+        .card-title-group h2 span {
+            color: var(--accent-cyan);
+            font-size: 20px;
+            margin-right: 8px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .card-badge {
+            background: rgba(6, 182, 212, 0.1);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            padding: 3px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .card-summary {
+            color: var(--text-muted);
+            margin-bottom: 25px;
+            font-size: 15px;
+        }
+
+        /* Custom Tabs inside Card */
+        .card-tabs-header {
+            display: flex;
+            border-bottom: 1px solid var(--panel-border);
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+
+        .card-tab {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            padding: 10px 4px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            position: relative;
+            transition: color 0.2s ease;
+        }
+
+        .card-tab:hover {
+            color: var(--text-primary);
+        }
+
+        .card-tab.active {
+            color: var(--accent-cyan);
+        }
+
+        .card-tab.active::after {
+            content: "";
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--accent-cyan);
+        }
+
+        .card-tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .card-tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Visual Flows & Diagrams */
+        .diagram-container {
+            background: #070b12;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 24px;
+            margin: 20px 0;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        /* Pure CSS Architecture Diagram styling */
+        .arch-flow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-width: 800px;
+            gap: 15px;
+        }
+
+        .arch-node {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            width: 140px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .arch-node:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .arch-node.accented {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(6, 182, 212, 0.2));
+            border-color: var(--primary);
+        }
+
+        .arch-arrow {
+            color: var(--text-muted);
+            font-weight: 800;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Split grid columns */
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 900px) {
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .detail-pane {
+            background: rgba(30, 41, 59, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .detail-pane h4 {
+            color: var(--text-primary);
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .detail-pane h4::before {
+            content: "";
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+        }
+
+        .detail-pane ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .detail-pane li {
+            font-size: 14px;
+            color: var(--text-muted);
+            padding-left: 14px;
+            position: relative;
+        }
+
+        .detail-pane li::before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: var(--accent-cyan);
+        }
+
+        .detail-pane strong {
+            color: var(--text-primary);
+        }
+
+        /* --- Code block wrapper --- */
+        .code-wrapper {
+            background: var(--code-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            margin: 15px 0;
+            position: relative;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .code-header {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 8px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .code-copy-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .code-copy-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .code-wrapper pre {
+            padding: 16px;
+            overflow-x: auto;
+            font-size: 13px;
+            color: #cbd5e1;
+        }
+
+        /* Compare Tables */
+        .compare-table-wrapper {
+            overflow-x: auto;
+            margin: 20px 0;
+            border-radius: 12px;
+            border: 1px solid var(--panel-border);
+        }
+
+        table.compare-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        table.compare-table th {
+            background: rgba(30, 41, 59, 0.8);
+            color: var(--text-primary);
+            font-weight: 600;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        table.compare-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            color: var(--text-muted);
+            vertical-align: top;
+        }
+
+        table.compare-table tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        table.compare-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        table.compare-table strong {
+            color: var(--text-primary);
+        }
+
+        /* --- Collapsible Accordion (Q&A) --- */
+        .qa-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .qa-card {
+            background: rgba(30, 41, 59, 0.3);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: border-color 0.2s ease;
+        }
+
+        .qa-card:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+        }
+
+        .qa-trigger {
+            width: 100%;
+            background: none;
+            border: none;
+            padding: 18px 20px;
+            text-align: left;
+            color: var(--text-primary);
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            font-family: inherit;
+        }
+
+        .qa-trigger::after {
+            content: "+";
+            font-size: 18px;
+            font-weight: 400;
+            color: var(--accent-cyan);
+            transition: transform 0.2s ease;
+        }
+
+        .qa-card.open .qa-trigger::after {
+            content: "−";
+            transform: rotate(90deg);
+        }
+
+        .qa-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background: rgba(15, 23, 42, 0.4);
+            border-top: 0px solid transparent;
+        }
+
+        .qa-card.open .qa-answer {
+            max-height: 2000px; /* high value to allow expansion */
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .qa-answer-content {
+            padding: 20px;
+            font-size: 14.5px;
+            color: var(--text-muted);
+        }
+
+        .qa-answer-content p {
+            margin-bottom: 12px;
+        }
+
+        .qa-answer-content ul, .qa-answer-content ol {
+            padding-left: 20px;
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .qa-answer-content strong {
+            color: var(--text-primary);
+        }
+
+        /* Spark Memory Diagram styling */
+        .spark-mem-diagram {
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .spark-mem-segment {
+            padding: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            color: #000;
+        }
+
+        /* Alert notifications */
+        .tip-callout {
+            background: var(--accent-cyan-glow);
+            border-left: 4px solid var(--accent-cyan);
+            border-radius: 4px;
+            padding: 15px 20px;
+            margin: 20px 0;
+            font-size: 14px;
+            color: #e2e8f0;
+        }
+        
+        .tip-callout strong {
+            color: #fff;
+        }
+
+        .warning-callout {
+            background: rgba(244, 63, 94, 0.08);
+            border-left: 4px solid var(--accent-rose);
+            border-radius: 4px;
+            padding: 15px 20px;
+            margin: 20px 0;
+            font-size: 14px;
+            color: #cbd5e1;
+        }
+
+        .warning-callout strong {
+            color: #fff;
+        }
+
+        /* Hidden Self-Test mode style */
+        body.self-test-mode .qa-answer-content,
+        body.self-test-mode .card-tab-content,
+        body.self-test-mode .compare-table-wrapper,
+        body.self-test-mode .diagram-container,
+        body.self-test-mode .code-wrapper {
+            filter: blur(4px);
+            pointer-events: none;
+            user-select: none;
+        }
+        body.self-test-mode .qa-card.open .qa-answer-content {
+            filter: none;
+            pointer-events: auto;
+            user-select: text;
+        }
+
+        footer {
+            margin-top: 60px;
+            padding-top: 30px;
+            border-top: 1px solid var(--panel-border);
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1100px) {
+            aside.sidebar {
+                display: none; /* simple fallback or full-width layout toggle */
+            }
+            main.main-content {
+                margin-left: 0;
+                max-width: 100%;
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">DP</div>
+            <div class="brand-title">Data Prep Studio</div>
+        </div>
+
+        <div class="search-container">
+            <!-- Search icon SVG -->
+            <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input type="text" class="search-input" id="global-search" placeholder="Search concepts/Q&As...">
+        </div>
+
+        <!-- Prep Progress -->
+        <div class="progress-card">
+            <div class="progress-header">
+                <span>PREP PROGRESS</span>
+                <span id="progress-percent">0%</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progress-fill"></div>
+            </div>
+        </div>
+
+        <!-- Navigation Section Checklist -->
+        <ul class="nav-list" id="nav-list">
+            <li>
+                <div class="nav-item-link" id="nav-l-overview">
+                    <a href="#overview" style="color:inherit; text-decoration:none; flex-grow:1;">1. Platform Flow</a>
+                    <input type="checkbox" class="nav-checkbox" data-section="overview">
+                </div>
+            </li>
+            <li>
+                <div class="nav-item-link" id="nav-l-tenant">
+                    <a href="#tenant" style="color:inherit; text-decoration:none; flex-grow:1;">2. Multi-Tenancy</a>
+                    <input type="checkbox" class="nav-checkbox" data-section="tenant">
+                </div>
+            </li>
+            <li>
+                <div class="nav-item-link" id="nav-l-ingestion">
+                    <a href="#ingestion" style="color:inherit; text-decoration:none; flex-grow:1;">3. Ingestion & CDC</a>
+                    <input type="checkbox" class="nav-checkbox" data-section="ingestion">
+                </div>
+            </li>
+            <li>
+                <div class="nav-item-link" id="nav-l-storage">
+                    <a href="#storage" style="color:inherit; text-decoration:none; flex-grow:1;">4. Lakehouse Storage</a>
+                    <input type="checkbox" class="nav-checkbox" data-section="storage">
+                </div>
+            </li>
+            <li>
+                <div class="nav-item-link" id="nav-l-processing">
+                    <a href="#processing" style="color:inherit; text-decoration:none; flex-grow:1;">5. Spark Processing</a>
+                    <input type="checkbox" class="nav-checkbox" data-section="processing">
+                </div>
+            </li>
+            <li>
+                <div class="nav-item-link" id="nav-l-modeling">
+                    <a href="#modeling" style="color:inherit; text-decoration:none; flex-grow:1;">6. DW & Modeling</a>
+                    <input type="checkbox" class="nav-checkbox" data-section="modeling">
+                </div>
+            </li>
+            <li>
+                <div class="nav-item-link" id="nav-l-orchestration">
+                    <a href="#orchestration" style="color:inherit; text-decoration:none; flex-grow:1;">7. Orchestration</a>
+                    <input type="checkbox" class="nav-checkbox" data-section="orchestration">
+                </div>
+            </li>
+            <li>
+                <div class="nav-item-link" id="nav-l-observability">
+                    <a href="#observability" style="color:inherit; text-decoration:none; flex-grow:1;">8. Observability & Gov</a>
+                    <input type="checkbox" class="nav-checkbox" data-section="observability">
+                </div>
+            </li>
+            <li>
+                <div class="nav-item-link" id="nav-l-questions">
+                    <a href="#questions" style="color:inherit; text-decoration:none; flex-grow:1;">9. Senior Q&A Prep</a>
+                    <input type="checkbox" class="nav-checkbox" data-section="questions">
+                </div>
+            </li>
+        </ul>
+
+        <!-- Interactive Notepad -->
+        <div class="notes-widget">
+            <div class="notes-header">
+                <span>MY PREP NOTES</span>
+                <span style="font-size: 10px; color: var(--accent-cyan); font-weight: normal;">Auto-saves</span>
+            </div>
+            <textarea class="notes-textarea" id="prep-notes" placeholder="Jot down formulas, concepts to review, or mock answers..."></textarea>
+        </div>
+    </aside>
+
+    <!-- MAIN MAIN CONTENT -->
+    <main class="main-content">
+        
+        <header class="hero">
+            <span class="badge-top">Senior Dev & Architect Track</span>
+            <h1>Data Processing & Multi-Tenant Systems</h1>
+            <p>A comprehensive master-level interview preparation reference covering platform ingestion, distributed processing engines, ACID Lakehouse formats, schema evolution, and system design.</p>
+        </header>
+
+        <!-- Filters & Toggles -->
+        <div class="controls-row">
+            <div class="filter-tabs">
+                <button class="filter-btn active" data-category="all">All Topics</button>
+                <button class="filter-btn" data-category="architecture">Architecture</button>
+                <button class="filter-btn" data-category="storage">Storage & CDC</button>
+                <button class="filter-btn" data-category="engines">Distributed Engines</button>
+                <button class="filter-btn" data-category="modeling">Data Modeling</button>
+            </div>
+            <button class="mode-toggle-btn" id="self-test-toggle">
+                <span>👁️</span> Toggle Active Recall Mode
+            </button>
+        </div>
+
+        <div id="content-container">
+
+            <!-- 1. PLATFORM FLOW -->
+            <div class="content-card" data-category="architecture">
+                <div class="card-anchor" id="overview"></div>
+                <div class="card-header-wrapper">
+                    <div class="card-title-group">
+                        <h2><span>01.</span> End-to-End Platform Architecture</h2>
+                    </div>
+                    <span class="card-badge">Core System</span>
+                </div>
+                <p class="card-summary">Modern data architectures merge batch reliability with real-time stream ingestion. Below is the multi-tenant data platform lifecycle from admin configuration to gold analytical outputs.</p>
+                
+                <!-- Tab Headers -->
+                <div class="card-tabs-header">
+                    <button class="card-tab active" data-tab="flow-diagram">Execution Flow</button>
+                    <button class="card-tab" data-tab="arch-compare">Architecture Paradigms</button>
+                    <button class="card-tab" data-tab="medallion-spec">Medallion Design</button>
+                </div>
+
+                <!-- Tab 1: Execution Flow Diagram -->
+                <div class="card-tab-content active" id="flow-diagram">
+                    <div class="diagram-container">
+                        <div class="arch-flow">
+                            <div class="arch-node accented">Tenant Setup<br><span style="font-size:10px; font-weight:normal;">Partner & Metadata</span></div>
+                            <div class="arch-arrow">➔</div>
+                            <div class="arch-node">Orchestration<br><span style="font-size:10px; font-weight:normal;">Airflow Scheduling</span></div>
+                            <div class="arch-arrow">➔</div>
+                            <div class="arch-node accented">Extraction Layer<br><span style="font-size:10px; font-weight:normal;">Cloud APIs / Hybrid ADE</span></div>
+                            <div class="arch-arrow">➔</div>
+                            <div class="arch-node">Bronze Landing<br><span style="font-size:10px; font-weight:normal;">Immutable Raw Delta</span></div>
+                            <div class="arch-arrow">➔</div>
+                            <div class="arch-node accented">Silver Processing<br><span style="font-size:10px; font-weight:normal;">Cleansed & Enforced</span></div>
+                            <div class="arch-arrow">➔</div>
+                            <div class="arch-node">Gold Warehouse<br><span style="font-size:10px; font-weight:normal;">Facts & Dimensions</span></div>
+                        </div>
+                    </div>
+                    <p style="font-size: 14.5px; color: var(--text-muted);">
+                        The pipeline starts with metadata extraction. A <strong>Super Admin</strong> configures tenants and schemas. Ingestions are orchestrated (e.g. by Airflow), executing either <strong>Cloud Extraction</strong> (Spring Boot pulling SaaS APIs) or <strong>Hybrid Extraction</strong> (on-prem Windows agents pushing DB logs). Data lands in a Delta Lakehouse where Spark handles stateful merges, mapping rows into facts and dimension tables.
+                    </p>
+                </div>
+
+                <!-- Tab 2: Architecture Paradigms Compare -->
+                <div class="card-tab-content" id="arch-compare">
+                    <div class="compare-table-wrapper">
+                        <table class="compare-table">
+                            <thead>
+                                <tr>
+                                    <th>Architecture</th>
+                                    <th>Description</th>
+                                    <th>Pros</th>
+                                    <th>Cons / Trade-offs</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Lambda</strong></td>
+                                    <td>Separates batch processing (cold path for accuracy) and streaming processing (hot path for low latency). Outputs merged in servicing layer.</td>
+                                    <td>High fault-tolerance; handles massive historic processing and real-time alerts independently.</td>
+                                    <td>Code duplication across speed/batch layers; complex data reconciliation; serving layer synchronisation issues.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Kappa</strong></td>
+                                    <td>Eliminates batch layer; treats all data as a continuous stream. Relies on replayable logs (Kafka/Pulsar) to re-process historical data.</td>
+                                    <td>Single codebase for processing logic; no synchronization errors; simple data models.</td>
+                                    <td>Extremely expensive storage for massive histories in append logs; long boot times during full log replays.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Lakehouse (Delta/Iceberg)</strong></td>
+                                    <td>Standardizes on high-performance ACID transactional storage directly over cost-effective object storage (S3/ADLS).</td>
+                                    <td>Single copy of data; ACID guarantees; time travel; indexing and schema enforcement; supports both batch and streaming engines.</td>
+                                    <td>High dependency on metadata catalog layers; requires regular tuning (vacuuming, indexing) to mitigate performance drops.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Medallion Specification -->
+                <div class="card-tab-content" id="medallion-spec">
+                    <div class="details-grid">
+                        <div class="detail-pane">
+                            <h4>Bronze Layer (Raw/Append-Only)</h4>
+                            <ul>
+                                <li><strong>Goal:</strong> Capture raw incoming data bytes with zero mutation. Fast writes.</li>
+                                <li><strong>Storage Pattern:</strong> Append-only, partitioned by ingestion date/hour. Keep full historic raw lineage.</li>
+                                <li><strong>Schema:</strong> Loose schema enforcement. Columns stored in raw native form or JSON strings.</li>
+                            </ul>
+                        </div>
+                        <div class="detail-pane">
+                            <h4>Silver Layer (Cleansed/Standardized)</h4>
+                            <ul>
+                                <li><strong>Goal:</strong> Cleanse, deduplicate, validate, and conform source structures.</li>
+                                <li><strong>Operations:</strong> Type casting, UTC timestamp unification, null-handling, and schema alignment.</li>
+                                <li><strong>Upsert/Merge:</strong> Use surrogate keys or business keys to perform upserts, ensuring uniqueness.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="tip-callout">
+                        <strong>Architect Tip:</strong> In production lakehouses, the Gold layer represents business-aggregated datasets (reporting-ready marts, OLAP tables) optimized for BI tools using z-ordering, pre-aggregations, or star-schema modeling.
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. MULTI-TENANCY -->
+            <div class="content-card" data-category="architecture">
+                <div class="card-anchor" id="tenant"></div>
+                <div class="card-header-wrapper">
+                    <div class="card-title-group">
+                        <h2><span>02.</span> Multi-Tenant Segregation & Resource Isolation</h2>
+                    </div>
+                    <span class="card-badge">System Design</span>
+                </div>
+                <p class="card-summary">Designing multi-tenant data systems requires managing the balance between cost/density and tenant isolation/compliance.</p>
+                
+                <div class="card-tabs-header">
+                    <button class="card-tab active" data-tab="tenant-models">Isolation Models</button>
+                    <button class="card-tab" data-tab="tenant-routing">Routing & Isolation</button>
+                </div>
+
+                <div class="card-tab-content active" id="tenant-models">
+                    <div class="compare-table-wrapper">
+                        <table class="compare-table">
+                            <thead>
+                                <tr>
+                                    <th>Isolation Pattern</th>
+                                    <th>Description</th>
+                                    <th>Security Profile</th>
+                                    <th>Operational Overhead</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Shared DB, Shared Schema</strong></td>
+                                    <td>Tenants share tables. Every row includes a `tenant_id` column. Filters applied in queries.</td>
+                                    <td>Lowest. High risk of developer error leading to cross-tenant data leaks.</td>
+                                    <td>Lowest cost. Easy schema migration and updates.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Shared DB, Separate Schema</strong></td>
+                                    <td>Tenants share the database cluster but have distinct database schemas/namespaces (e.g. `tenant_a.orders` vs `tenant_b.orders`).</td>
+                                    <td>Medium. Enforced via database role credentials, preventing direct inter-tenant queries.</td>
+                                    <td>Balanced. Allows single cluster maintenance, but metadata queries become complex at scale.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Separate DB / Physical Isolation</strong></td>
+                                    <td>Each tenant gets a dedicated database server/cluster or physical cloud bucket path.</td>
+                                    <td>Highest. Absolute physical separation of database workloads and keys.</td>
+                                    <td>Highest cost. Schema upgrades require orchestration across multiple independent databases.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card-tab-content" id="tenant-routing">
+                    <p style="font-size: 14.5px; color: var(--text-muted); margin-bottom: 15px;">
+                        To implement multi-tenant security in Spark engines and Spring Boot API layers:
+                    </p>
+                    <div class="code-wrapper">
+                        <div class="code-header">
+                            <span>API Tenant Context Interceptor (Java / Spring)</span>
+                            <button class="code-copy-btn" onclick="copyCode(this)">Copy</button>
+                        </div>
+                        <pre><code>public class TenantContextInterceptor implements HandlerInterceptor {
+    private static final String TENANT_HEADER = "X-Tenant-ID";
+
+    @Override
+    public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
+        String tenantId = req.getHeader(TENANT_HEADER);
+        if (tenantId == null) {
+            res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            return false;
+        }
+        TenantContext.setCurrentTenant(tenantId); // Managed via ThreadLocal
+        return true;
+    }
+}</code></pre>
+                    </div>
+                    <div class="warning-callout">
+                        <strong>Resource Quarantine Rule:</strong> Never run multi-tenant Spark jobs on a shared driver context without configuring <strong>Fair Scheduler Pools</strong> or utilizing isolated Kubernetes namespaces. A single rogue query by Tenant A (like a massive Cartesian join) can trigger JVM garbage collection pauses or OOMs that crash the shared JVM driver, halting processing for all other tenants.
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. INGESTION & CDC -->
+            <div class="content-card" data-category="storage">
+                <div class="card-anchor" id="ingestion"></div>
+                <div class="card-header-wrapper">
+                    <div class="card-title-group">
+                        <h2><span>03.</span> Ingestion Pipelines & Change Data Capture (CDC)</h2>
+                    </div>
+                    <span class="card-badge">Data Integration</span>
+                </div>
+                <p class="card-summary">Extracting data securely from customer on-premises databases and streaming cloud events requires optimized patterns and zero-trust agents.</p>
+
+                <div class="card-tabs-header">
+                    <button class="card-tab active" data-tab="cdc-log">Log-Based CDC</button>
+                    <button class="card-tab" data-tab="ade-architecture">On-Prem Agent (ADE)</button>
+                </div>
+
+                <div class="card-tab-content active" id="cdc-log">
+                    <div class="details-grid">
+                        <div class="detail-pane">
+                            <h4>How Log-Based CDC Works</h4>
+                            <p style="font-size:13.5px; margin-top:5px; color: var(--text-muted);">
+                                Instead of querying operational databases with <code>SELECT * FROM table WHERE updated_at > last_run</code>, log-based CDC intercepts database transaction logs (MySQL binlog, Oracle Redo log, Postgres WAL) at the engine level.
+                            </p>
+                            <ul style="margin-top:10px;">
+                                <li><strong>Low Overhead:</strong> Avoids lock contentions or expensive table scans on transaction DBs.</li>
+                                <li><strong>Captures Deletes:</strong> Traditional query ingestion cannot detect deleted records; log-based CDC captures the deletion record directly.</li>
+                                <li><strong>Sub-Second Latency:</strong> Transaction events are streamed instantly to message brokers.</li>
+                            </ul>
+                        </div>
+                        <div class="detail-pane">
+                            <h4>Key Challenges</h4>
+                            <ul>
+                                <li><strong>Schema Drift:</strong> Columns added or dropped in source databases must be handled without crashing downstream engines.</li>
+                                <li><strong>Initial Bootstrap:</strong> Streaming log-based CDC requires an initial snapshot load of the source table, which can take time.</li>
+                                <li><strong>OutOfOrder Logs:</strong> Re-routing logs through Kafka requires configuration of partition keys (e.g. Primary Key) to guarantee in-order delivery.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-tab-content" id="ade-architecture">
+                    <div class="diagram-container">
+                        <div class="arch-flow">
+                            <div class="arch-node">Customer Local DB<br><span style="font-size:9px; font-weight:normal;">SQL Server / Oracle</span></div>
+                            <div class="arch-arrow">➔</div>
+                            <div class="arch-node accented">ADE Agent<br><span style="font-size:9px; font-weight:normal;">Local SQL Pull</span></div>
+                            <div class="arch-arrow">➔</div>
+                            <div class="arch-node">Outbound Firewall<br><span style="font-size:9px; font-weight:normal;">Outbound HTTPS Only</span></div>
+                            <div class="arch-arrow">➔</div>
+                            <div class="arch-node accented">Cloud Endpoint<br><span style="font-size:9px; font-weight:normal;">REST Gateway</span></div>
+                            <div class="arch-arrow">➔</div>
+                            <div class="arch-node">Delta Landing<br><span style="font-size:9px; font-weight:normal;">S3 / ADLS</span></div>
+                        </div>
+                    </div>
+                    <p style="font-size: 14.5px; color: var(--text-muted); margin-top: 10px;">
+                        The <strong>Anvizent Data Extractor (ADE)</strong> runs inside the secure customer perimeter. It connects to database endpoints, extracts incremental snapshots using dynamic query criteria, compresses the payloads, and pushes them out via HTTPS to the cloud data platform. Because the agent only initiates outbound connections, IT teams do not need to open inbound firewall ports.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 4. LAKEHOUSE STORAGE -->
+            <div class="content-card" data-category="storage">
+                <div class="card-anchor" id="storage"></div>
+                <div class="card-header-wrapper">
+                    <div class="card-title-group">
+                        <h2><span>04.</span> ACID Lakehouse Formats & Columnar Storage</h2>
+                    </div>
+                    <span class="card-badge">Storage Layer</span>
+                </div>
+                <p class="card-summary">ACID tables enable ACID transactions, time travel, schema enforcement, and partitioning optimizations on standard object stores.</p>
+
+                <div class="card-tabs-header">
+                    <button class="card-tab active" data-tab="parquet-internals">Parquet Structure</button>
+                    <button class="card-tab" data-tab="acid-comparison">Delta vs Iceberg</button>
+                    <button class="card-tab" data-tab="tuning-zorder">Performance Tuning</button>
+                </div>
+
+                <!-- Parquet Structure -->
+                <div class="card-tab-content active" id="parquet-internals">
+                    <p style="font-size: 14.5px; color: var(--text-muted); margin-bottom: 12px;">
+                        <strong>Apache Parquet</strong> is a binary, self-describing, columnar storage format designed for efficient analytical queries.
+                    </p>
+                    <div class="details-grid">
+                        <div class="detail-pane">
+                            <h4>Physical Layout</h4>
+                            <ul>
+                                <li><strong>Row Groups:</strong> Logical partitioning of dataset records (often 128MB to 1GB).</li>
+                                <li><strong>Column Chunks:</strong> Data for a specific column inside a Row Group, stored contiguously on disk.</li>
+                                <li><strong>Pages:</strong> The smallest unit of physical compression (e.g. 1MB). Column data is split into data pages and index pages.</li>
+                                <li><strong>Footer Metadata:</strong> Stored at the end of the file. Contains schemas, row group locations, and column-level Min/Max statistics (critical for data skipping).</li>
+                            </ul>
+                        </div>
+                        <div class="detail-pane">
+                            <h4>Encoding Options</h4>
+                            <ul>
+                                <li><strong>Dictionary Encoding:</strong> Replaces repetitive strings with integer keys.</li>
+                                <li><strong>Run-Length Encoding (RLE):</strong> Stores repeated values as tuples of (count, value), saving space on sorted columns.</li>
+                                <li><strong>Bit-Packing:</strong> Compresses small integers into the minimum number of bits needed.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Delta vs Iceberg -->
+                <div class="card-tab-content" id="acid-comparison">
+                    <div class="compare-table-wrapper">
+                        <table class="compare-table">
+                            <thead>
+                                <tr>
+                                    <th>Feature</th>
+                                    <th>Delta Lake (Databricks)</th>
+                                    <th>Apache Iceberg (Netflix / Open Source)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>ACID Log System</strong></td>
+                                    <td>Linear JSON transaction files (`_delta_log/000000.json`) with periodic compact checkpoint Parquet files.</td>
+                                    <td>Hierarchical metadata tree: Metadata JSON pointing to Manifest Lists (Avro) pointing to Manifest Files (Avro) pointing to Data Files.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Concurrency Control</strong></td>
+                                    <td>Optimistic Concurrency Control (OCC) using filesystem lease/locking structures.</td>
+                                    <td>Optimistic Concurrency Control with atomic swaps in catalogs (e.g. Hive Metastore, Nessie, DynamoDB).</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Partitioning Model</strong></td>
+                                    <td>Physical folder directory structure (e.g., `year=2026/month=06/`). Requires queries to specify partition columns.</td>
+                                    <td><strong>Hidden Partitioning:</strong> Decouples physical layout from user query. Allows dynamic partition evolution without rewriting tables.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Delete / Update Model</strong></td>
+                                    <td><strong>Copy-on-Write (CoW):</strong> Rewrites the entire Parquet file containing modified rows. Optimized for fast reads.</td>
+                                    <td>Supports both CoW and <strong>Merge-on-Read (MoR):</strong> Writes changes to position or equality delete files, resolving them at query time.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tuning & Z-Ordering -->
+                <div class="card-tab-content" id="tuning-zorder">
+                    <div class="details-grid">
+                        <div class="detail-pane">
+                            <h4>Z-Ordering (Clustering)</h4>
+                            <p style="font-size:13.5px; color: var(--text-muted);">
+                                Standard partitioning organizes data in linear folders. If you partition by <code>date</code>, you cannot efficiently filter on <code>customer_id</code>.
+                                <strong>Z-Ordering</strong> maps multi-dimensional column values into a space-filling curve, clustering related data within the same physical files. This maximizes column-level min/max data skipping when queries filter on any combination of those columns.
+                            </p>
+                        </div>
+                        <div class="detail-pane">
+                            <h4>Compaction & Vacuuming</h4>
+                            <ul>
+                                <li><strong>Small File Problem:</strong> Frequent streaming writes create thousands of small 1MB files. This introduces file open overhead in Spark reads.</li>
+                                <li><strong>Compaction (Bin-Packing):</strong> Merges small files into larger, uniform files (e.g. 500MB).</li>
+                                <li><strong>Vacuuming:</strong> Deletes physically orphaned Parquet files left behind by update/delete actions. Active transaction versions are preserved based on retention windows.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. SPARK PROCESSING -->
+            <div class="content-card" data-category="engines">
+                <div class="card-anchor" id="processing"></div>
+                <div class="card-header-wrapper">
+                    <div class="card-title-group">
+                        <h2><span>05.</span> Apache Spark Internals & Query Optimizations</h2>
+                    </div>
+                    <span class="card-badge">Processing Engine</span>
+                </div>
+                <p class="card-summary">Deep dive into Apache Spark execution structure, memory allocation, Adaptive Query Execution (AQE), and data skew remediation strategies.</p>
+
+                <div class="card-tabs-header">
+                    <button class="card-tab active" data-tab="spark-execution">Execution & Memory</button>
+                    <button class="card-tab" data-tab="spark-aqe">Catalyst & AQE</button>
+                    <button class="card-tab" data-tab="data-skew">Mitigating Data Skew</button>
+                </div>
+
+                <!-- Spark Execution & Memory -->
+                <div class="card-tab-content active" id="spark-execution">
+                    <div class="details-grid">
+                        <div class="detail-pane">
+                            <h4>Execution Hierarchy</h4>
+                            <ul>
+                                <li><strong>Driver:</strong> Orchestrates execution, creates the logical DAG, coordinates executors, and schedules tasks.</li>
+                                <li><strong>Executor:</strong> Worker processes that run individual tasks on data partitions.</li>
+                                <li><strong>Job:</strong> Triggered when an Action (e.g., `.count()`, `.write()`) is invoked.</li>
+                                <li><strong>Stage:</strong> Work boundaries separated by shuffling operations (wide dependencies).</li>
+                                <li><strong>Task:</strong> The smallest unit of execution. Runs on a single partition inside an Executor thread.</li>
+                            </ul>
+                        </div>
+                        <div class="detail-pane">
+                            <h4>Executor JVM Memory Layout</h4>
+                            <p style="font-size:12.5px; color: var(--text-muted); margin-bottom: 8px;">Total JVM Memory (excluding Overhead):</p>
+                            <div class="spark-mem-diagram">
+                                <div class="spark-mem-segment" style="background:#cbd5e1; height:30px;">Reserved Memory (300MB)</div>
+                                <div class="spark-mem-segment" style="background:#93c5fd; height:40px;">User Memory (40% of remaining: User data structures, RDD info)</div>
+                                <div class="spark-mem-segment" style="background:#86efac; height:50px;">Storage Memory (50% of remaining Spark Mem: Cached RDDs, Broadcasts)</div>
+                                <div class="spark-mem-segment" style="background:#fde047; height:50px;">Execution Memory (50% of remaining Spark Mem: Shuffle & Join buffers)</div>
+                            </div>
+                            <span style="font-size: 11px; color: var(--text-muted);">*Dynamic Borrowing: Storage and Execution memory can dynamically borrow space from one another as needed.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Catalyst & AQE -->
+                <div class="card-tab-content" id="spark-aqe">
+                    <div class="details-grid">
+                        <div class="detail-pane">
+                            <h4>Catalyst Optimizer Stages</h4>
+                            <ol style="font-size:13.5px; color:var(--text-muted); display:flex; flex-direction:column; gap:6px;">
+                                <li><strong>Unresolved Logical Plan:</strong> Parse query strings, check syntax.</li>
+                                <li><strong>Analyzed Logical Plan:</strong> Resolve table/column names against the Metastore catalog.</li>
+                                <li><strong>Optimized Logical Plan:</strong> Apply rules like constant folding, projection pruning, and predicate pushdown.</li>
+                                <li><strong>Physical Planning:</strong> Generate cost-based physical execution alternatives and select the best path.</li>
+                                <li><strong>Code Generation:</strong> Compile physical plans into JVM bytecode.</li>
+                            </ol>
+                        </div>
+                        <div class="detail-pane">
+                            <h4>Adaptive Query Execution (AQE)</h4>
+                            <p style="font-size:13.5px; color:var(--text-muted);">
+                                AQE re-optimizes physical plans at runtime using post-shuffle execution metrics.
+                            </p>
+                            <ul style="margin-top:10px;">
+                                <li><strong>Coalescing Shuffle Partitions:</strong> Shrinks partition counts if post-shuffle output sizes are small, preventing task schedule overhead.</li>
+                                <li><strong>Dynamic Join Selection:</strong> Converts Sort-Merge Joins into Broadcast Hash Joins if runtime size falls below broadcast thresholds.</li>
+                                <li><strong>Dynamic Skew Join:</strong> Detects partition size outliers and splits them into smaller, parallel tasks.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mitigating Data Skew -->
+                <div class="card-tab-content" id="data-skew">
+                    <p style="font-size: 14.5px; color: var(--text-muted); margin-bottom: 15px;">
+                        Data skew occurs when certain keys contain significantly more rows than average. This causes target partitions to run out of memory (OOM) or stall while others finish.
+                    </p>
+                    <div class="compare-table-wrapper">
+                        <table class="compare-table">
+                            <thead>
+                                <tr>
+                                    <th>Mitigation Strategy</th>
+                                    <th>Mechanism</th>
+                                    <th>When to Use</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Salting Keys</strong></td>
+                                    <td>Appends a random integer suffix (e.g. `0` to `N`) to the skewed keys in the large table, then replicates the corresponding lookup records in the small table. This spreads keys across more partitions.</td>
+                                    <td>Joins on heavily skewed keys where both tables are too large to fit in executor memory.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Broadcast Joins</strong></td>
+                                    <td>Sends the entire small lookup table to all executors, avoiding a shuffle. Joins are executed inside executor memory.</td>
+                                    <td>When one table is small (e.g. less than 10MB by default, configurable via `spark.sql.autoBroadcastJoinThreshold`).</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>AQE Skew Join Rule</strong></td>
+                                    <td>Dynamically splits skewed partitions at runtime using statistical analysis, matching them with replicated keys from the opposite side.</td>
+                                    <td>Enable globally: `spark.sql.adaptive.skewJoin.enabled = true`. Works automatically for standard shuffles.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. DATA MODELING -->
+            <div class="content-card" data-category="modeling">
+                <div class="card-anchor" id="modeling"></div>
+                <div class="card-header-wrapper">
+                    <div class="card-title-group">
+                        <h2><span>06.</span> Dimensional Modeling & Warehousing Design</h2>
+                    </div>
+                    <span class="card-badge">Data Modeling</span>
+                </div>
+                <p class="card-summary">Designing schemas for warehouse analytics requires choosing between normalized storage, Kimball dimensional modeling, and decentralized data meshes.</p>
+
+                <div class="card-tabs-header">
+                    <button class="card-tab active" data-tab="kimball-inmon">Kimball vs Inmon</button>
+                    <button class="card-tab" data-tab="scd-types">SCD Types</button>
+                    <button class="card-tab" data-tab="fact-dim-types">Fact & Dimension Types</button>
+                </div>
+
+                <!-- Kimball vs Inmon -->
+                <div class="card-tab-content active" id="kimball-inmon">
+                    <div class="compare-table-wrapper">
+                        <table class="compare-table">
+                            <thead>
+                                <tr>
+                                    <th>Criteria</th>
+                                    <th>Kimball Methodology (Dimensional)</th>
+                                    <th>Inmon Methodology (Normalized)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Structure</strong></td>
+                                    <td>Dimensional Modeling (Star / Snowflake schema). Focuses on denormalized fact/dimension tables.</td>
+                                    <td>Normalized Entity-Relationship Model (3rd Normal Form). Decoupled raw storage.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Building Order</strong></td>
+                                    <td>Bottom-up: Build individual data marts first, then link them via conformed dimensions.</td>
+                                    <td>Top-down: Build the Enterprise Data Warehouse (EDW) first, then spin off dependent data marts.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Query Performance</strong></td>
+                                    <td>Faster: Fewer joins required because tables are denormalized.</td>
+                                    <td>Slower: Requires joining multiple tables across normalize structures.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Implementation Speed</strong></td>
+                                    <td>Faster to initial release; optimized for direct business line reporting.</td>
+                                    <td>Slower setup; requires modeling the entire enterprise domain before release.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SCD Types -->
+                <div class="card-tab-content" id="scd-types">
+                    <p style="font-size:14.5px; color:var(--text-muted); margin-bottom:12px;">
+                        Slowly Changing Dimensions (SCDs) handle updates to dimension attributes over time.
+                    </p>
+                    <div class="compare-table-wrapper">
+                        <table class="compare-table">
+                            <thead>
+                                <tr>
+                                    <th>SCD Type</th>
+                                    <th>Mechanism</th>
+                                    <th>Example Application</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Type 1</strong></td>
+                                    <td>Overwrites the existing attribute value. Does not preserve history.</td>
+                                    <td>Correcting spelling mistakes in customer names.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Type 2</strong></td>
+                                    <td>Adds a new row with a new surrogate key, valid date ranges (`valid_from`, `valid_to`), and an `is_active` flag.</td>
+                                    <td>Tracking customer address relocations to analyze regional sales history.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Type 3</strong></td>
+                                    <td>Adds a new column to the existing row to store the immediate previous value (tracks limited history).</td>
+                                    <td>Tracking immediate previous job titles.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Type 4</strong></td>
+                                    <td>Keeps the main dimension table thin using Type 1 updates. Shifts historical changes into a separate audit/history table.</td>
+                                    <td>High-frequency changes where dimension table size must remain small.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Type 6 (Hybrid)</strong></td>
+                                    <td>Combines Types 1, 2, and 3. Uses a Type 2 row structure, but appends current columns that update globally on all historical rows.</td>
+                                    <td>Tracking changes where historical sales must align with current sales structures.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Fact & Dimension Types -->
+                <div class="card-tab-content" id="fact-dim-types">
+                    <div class="details-grid">
+                        <div class="detail-pane">
+                            <h4>Dimension Table Patterns</h4>
+                            <ul>
+                                <li><strong>Role-Playing:</strong> A single dimension table is referenced multiple times via different foreign keys in a fact table (e.g., `OrderDateKey`, `ShipDateKey` pointing to `DimDate`).</li>
+                                <li><strong>Conformed:</strong> Standardized dimension tables used across multiple fact tables, providing consistent join behavior.</li>
+                                <li><strong>Junk Dimension:</strong> Consolidates multiple low-cardinality flags or indicator columns into a single dimension table, preventing fact table bloat.</li>
+                                <li><strong>Degenerate:</strong> Dimension keys stored directly in the fact table without a lookup table (e.g., invoice numbers).</li>
+                            </ul>
+                        </div>
+                        <div class="detail-pane">
+                            <h4>Fact Table Types</h4>
+                            <ul>
+                                <li><strong>Transactional Fact:</strong> Captures metrics at a point-in-time event (e.g., individual item scan at a cash register).</li>
+                                <li><strong>Periodic Snapshot Fact:</strong> Summarizes performance metrics at regular, defined intervals (e.g., monthly inventory levels).</li>
+                                <li><strong>Accumulating Snapshot Fact:</strong> Tracks metrics across a sequential workflow with distinct steps (e.g., order lifecycle: ordered ➔ shipped ➔ delivered).</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. ORCHESTRATION -->
+            <div class="content-card" data-category="storage">
+                <div class="card-anchor" id="orchestration"></div>
+                <div class="card-header-wrapper">
+                    <div class="card-title-group">
+                        <h2><span>07.</span> Pipeline Orchestration & Fault Tolerance</h2>
+                    </div>
+                    <span class="card-badge">Workflow Management</span>
+                </div>
+                <p class="card-summary">Orchestrating complex dependency graphs requires designing for idempotency, backfills, retries, and SLA constraints.</p>
+
+                <div class="card-tabs-header">
+                    <button class="card-tab active" data-tab="orch-principles">Design Principles</button>
+                    <button class="card-tab" data-tab="orch-comparison">Orchestrator Comparison</button>
+                </div>
+
+                <div class="card-tab-content active" id="orch-principles">
+                    <div class="details-grid">
+                        <div class="detail-pane">
+                            <h4>Designing for Idempotency</h4>
+                            <p style="font-size:13.5px; color:var(--text-muted);">
+                                A pipeline is <strong>idempotent</strong> if running it multiple times with the same input arguments yields the same result, without duplicates.
+                            </p>
+                            <ul style="margin-top:10px;">
+                                <li><strong>Upserts (MERGE):</strong> Always use merge keys rather than plain appends.</li>
+                                <li><strong>Dynamic Partition Overwrites:</strong> Overwrite specific target partitions instead of appending duplicate rows during re-runs.</li>
+                                <li><strong>State Cleanups:</strong> Ensure pipeline tasks delete temporary run-specific landing directories prior to writing target tables.</li>
+                            </ul>
+                        </div>
+                        <div class="detail-pane">
+                            <h4>Backfilling & Retries</h4>
+                            <ul>
+                                <li><strong>Backfills:</strong> Re-processing historical windows. Requires logic to run tasks independently for specific execution dates (`ds` in Airflow).</li>
+                                <li><strong>Exponential Backoff:</strong> Retrying failed tasks with increasing delay (e.g. 2, 4, 8, 16 minutes) to allow transient network/API issues to resolve.</li>
+                                <li><strong>Jitter:</strong> Introducing random variance to retry delays, preventing multiple failing tasks from hitting API endpoints simultaneously.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-tab-content" id="orch-comparison">
+                    <div class="compare-table-wrapper">
+                        <table class="compare-table">
+                            <thead>
+                                <tr>
+                                    <th>Orchestrator</th>
+                                    <th>Core Model</th>
+                                    <th>Strengths</th>
+                                    <th>Weaknesses</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Apache Airflow</strong></td>
+                                    <td>Task-Centric DAGs. Workflows defined as tasks containing execution operators.</td>
+                                    <td>Large community, extensive integrations, works well with Kubernetes executors.</td>
+                                    <td>Scheduler-bound; static definitions make dynamic task creation complex; hard to test locally.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Dagster</strong></td>
+                                    <td>Asset-Centric. Tracks data assets, schemas, and typed inputs/outputs directly.</td>
+                                    <td>Excellent local testing capabilities; supports software-defined assets; tracks data lineage out-of-the-box.</td>
+                                    <td>Smaller ecosystem than Airflow; requires learning novel abstractions.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Prefect</strong></td>
+                                    <td>Code-as-Workflows. Decorates standard Python code, enabling dynamic runtime execution.</td>
+                                    <td>High flexibility; supports dynamic tasks; low overhead for cloud-native applications.</td>
+                                    <td>Fewer legacy plugins; requires central state-management servers.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 8. OBSERVABILITY -->
+            <div class="content-card" data-category="architecture">
+                <div class="card-anchor" id="observability"></div>
+                <div class="card-header-wrapper">
+                    <div class="card-title-group">
+                        <h2><span>08.</span> Observability, Governance & SLA Monitoring</h2>
+                    </div>
+                    <span class="card-badge">Data Governance</span>
+                </div>
+                <p class="card-summary">Monitoring production data assets goes beyond checking CPU load. It requires data quality checks, lineage tracking, and anomaly alerts.</p>
+
+                <div class="details-grid">
+                    <div class="detail-pane">
+                        <h4>Data Quality assertions</h4>
+                        <p style="font-size:13.5px; color:var(--text-muted); margin-bottom:10px;">
+                            Implement checks at step boundaries (e.g. using Great Expectations or Soda Core):
+                        </p>
+                        <ul>
+                            <li><strong>Nullity Checks:</strong> Ensure primary keys are non-null.</li>
+                            <li><strong>Distribution Audits:</strong> Verify key numerical metrics do not drift significantly from rolling historical averages.</li>
+                            <li><strong>Referential Integrity:</strong> Confirm dimension keys exist in parent tables before committing rows to fact tables.</li>
+                        </ul>
+                    </div>
+                    <div class="detail-pane">
+                        <h4>Data Lineage & Catalogs</h4>
+                        <p style="font-size:13.5px; color:var(--text-muted); margin-bottom:10px;">
+                            <strong>OpenLineage:</strong> Captures lineage metadata from running Spark and Airflow tasks, showing input datasets, output tables, and transformations.
+                        </p>
+                        <ul>
+                            <li><strong>Root Cause Analysis:</strong> Trace downstream impact when an upstream source table changes schema or experiences errors.</li>
+                            <li><strong>Compliance & Audits:</strong> Track data movement for compliance with security standards (e.g., GDPR, HIPAA).</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="tip-callout">
+                    <strong>SLA & Metrics:</strong> Essential pipeline SLIs include <strong>Data Freshness</strong> (time elapsed since last target update) and <strong>Data Volume</strong> (monitoring anomalous row counts to catch ingestion silent drops).
+                </div>
+            </div>
+
+            <!-- 9. SENIOR QUESTIONS (COLLAPSIBLE ACCORDION) -->
+            <div class="content-card" data-category="modeling">
+                <div class="card-anchor" id="questions"></div>
+                <div class="card-header-wrapper">
+                    <div class="card-title-group">
+                        <h2><span>09.</span> Senior-Level Scenario-Based Prep Questions</h2>
+                    </div>
+                    <span class="card-badge">Prep Mode</span>
+                </div>
+                <p class="card-summary">Interactive accordion of complex scenarios common in interviews for Senior Data Engineers and Architects. Click to expand.</p>
+
+                <div class="qa-container">
+
+                    <!-- Question 1 -->
+                    <div class="qa-card" data-qa-cat="engines">
+                        <button class="qa-trigger" onclick="toggleQA(this)">
+                            Q1: How do you resolve Spark Executor OOMs caused by severe data skew during joins?
+                        </button>
+                        <div class="qa-answer">
+                            <div class="qa-answer-content">
+                                <p><strong>Diagnosis:</strong> Examine the Spark UI. Look for stages where most tasks finish quickly (e.g., seconds), but a few tasks hang for minutes. If executors fail with <code>java.lang.OutOfMemoryError: GC overhead limit exceeded</code> or container exit code 137, data skew is likely. Check join keys using frequency analysis.</p>
+                                <p><strong>Remediation Steps:</strong></p>
+                                <ol>
+                                    <li><strong>Adaptive Query Execution (AQE):</strong> Ensure AQE skew join is enabled:
+                                        <code style="font-family:monospace; background:#000; color:#4cc9f0; padding:2px 6px; border-radius:4px;">spark.sql.adaptive.skewJoin.enabled = true</code>. Spark will automatically split skewed partitions at runtime.
+                                    </li>
+                                    <li><strong>Broadcast Hash Join:</strong> If one side of the join is small, increase the broadcast threshold to force a map-side join, avoiding shuffle operations.</li>
+                                    <li><strong>Salting:</strong> For large-on-large table joins with skew keys:
+                                        <ul>
+                                            <li>Add a random integer column (e.g., 0 to 9) to the skewed key of the primary table.</li>
+                                            <li>Replicate the corresponding join keys in the secondary lookup table by joining against an array of the same integers (0 to 9) to ensure match coverage.</li>
+                                            <li>Join on the salted keys to distribute skewed rows across executors.</li>
+                                        </ul>
+                                    </li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Question 2 -->
+                    <div class="qa-card" data-qa-cat="storage">
+                        <button class="qa-trigger" onclick="toggleQA(this)">
+                            Q2: Describe the read/write paths of Delta Lake tables during concurrent MERGE operations.
+                        </button>
+                        <div class="qa-answer">
+                            <div class="qa-answer-content">
+                                <p><strong>Write Path (Concurrent Updates):</strong></p>
+                                <ol>
+                                    <li><strong>Optimistic Locking:</strong> Delta Lake uses optimistic concurrency control (OCC). It assumes operations will not conflict.</li>
+                                    <li><strong>Logical Draft:</strong> When a MERGE begins, Spark scans target file metadata, processes changes in memory, and writes new Parquet data files containing updated rows to storage.</li>
+                                    <li><strong>Commit Attempt:</strong> Spark attempts to write a new commit file to the transaction log directory (e.g., `_delta_log/000002.json`).</li>
+                                    <li><strong>Conflict Resolution:</strong> If another operation (e.g., dynamic partition append) committed `000002.json` first, Delta reviews the transaction logs. If the concurrent change targets different partitions, Delta auto-resolves the conflict, updates files, and writes `000003.json` without failing. If the update modifies overlapping files, the operation throws a concurrent modification exception.</li>
+                                </ol>
+                                <p><strong>Read Path:</strong></p>
+                                <p>Spark queries the `_delta_log/` directory, compiles the latest state by reading sequential JSON transaction files (and checkpoint files), identifies the active list of Parquet files, and reads only those files, ignoring stale or physically deleted files.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Question 3 -->
+                    <div class="qa-card" data-qa-cat="architecture">
+                        <button class="qa-trigger" onclick="toggleQA(this)">
+                            Q3: How do you design a pipeline to support schema evolution without breaking downstream models?
+                        </button>
+                        <div class="qa-answer">
+                            <div class="qa-answer-content">
+                                <p><strong>Architectural Design:</strong></p>
+                                <ol>
+                                    <li><strong>Schema Registry:</strong> Implement a schema registry (e.g., Confluent Schema Registry) at the ingestion gateway. Ingest data using formats like Avro or Protobuf that support schema compatibility checks.</li>
+                                    <li><strong>Semi-Structured Landing:</strong> Land raw source fields in a Bronze table using a variant/semi-structured column (like a JSON string or map) to capture new, undefined fields.</li>
+                                    <li><strong>Schema Evolution in Delta/Iceberg:</strong> Configure write properties:
+                                        <ul>
+                                            <li>Delta Lake: Enable <code>.option("mergeSchema", "true")</code> during writes to add new columns to target tables.</li>
+                                            <li>Iceberg: Uses hidden schema evolution, allowing column type promotions (e.g., int to long) or additions without rewriting existing historical files.</li>
+                                        </ul>
+                                    </li>
+                                    <li><strong>View Layer / Logical Separation:</strong> Decouple downstream BI queries from physical tables using logical views. When schema modifications occur, update the views to map fields without disrupting downstream tables.</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Question 4 -->
+                    <div class="qa-card" data-qa-cat="architecture">
+                        <button class="qa-trigger" onclick="toggleQA(this)">
+                            Q4: How do you secure outbound-only data extraction agents (ADE) in customer networks?
+                        </button>
+                        <div class="qa-answer">
+                            <div class="qa-answer-content">
+                                <p><strong>Security & Resilience Architecture:</strong></p>
+                                <ul>
+                                    <li><strong>Outbound HTTPS Only:</strong> The agent initiates connection requests outbound over port 443. This removes the need for customers to open inbound firewall ports.</li>
+                                    <li><strong>Authentication & Keys:</strong> Authenticate requests using rotating API tokens or X.509 client certificates validated via OAuth client-credentials endpoints.</li>
+                                    <li><strong>Payload Encryption:</strong> Compress data payloads and encrypt them at rest using AES-256 before uploading to cloud object storage.</li>
+                                    <li><strong>Local Cache & Resiliency:</strong> Implement a local database (e.g., SQLite) to track extraction run status. If connection drops occur:
+                                        <ul>
+                                            <li>Hold payloads in a local retry queue.</li>
+                                            <li>Perform incremental checkpointing.</li>
+                                            <li>Resume uploads from the last successful checkpoint once connections are restored.</li>
+                                        </ul>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Question 5 -->
+                    <div class="qa-card" data-qa-cat="engines">
+                        <button class="qa-trigger" onclick="toggleQA(this)">
+                            Q5: How do you prevent single-tenant backfill workloads from starving other tenants?
+                        </button>
+                        <div class="qa-answer">
+                            <div class="qa-answer-content">
+                                <p><strong>Resource Quarantine & Isolation Strategies:</strong></p>
+                                <ol>
+                                    <li><strong>YARN/K8s Resource Quotas:</strong> Run spark jobs in dedicated namespaces or YARN queues configured with hard resource limits (`Max Capacity` controls).</li>
+                                    <li><strong>Dynamic Allocation:</strong> Configure Dynamic Resource Allocation:
+                                        <code style="font-family:monospace; background:#000; color:#4cc9f0; padding:2px 6px; border-radius:4px;">spark.dynamicAllocation.enabled = true</code>. Executors will spin down during idle periods, freeing cluster capacity. Set limits on maximum executors per job: 
+                                        <code>spark.dynamicAllocation.maxExecutors</code> to prevent a single tenant job from consuming the entire cluster.
+                                    </li>
+                                    <li><strong>Fair Scheduler Pools:</strong> Within shared spark contexts, partition jobs into Fair Scheduler Pools. Assign pool weights to ensure multi-tenant jobs share resources proportionally.</li>
+                                    <li><strong>Rate Limiting Ingestion:</strong> Throttle ingestion schedules for large tenant backfills, executing tasks sequentially or during off-peak hours.</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Question 6 -->
+                    <div class="qa-card" data-qa-cat="modeling">
+                        <button class="qa-trigger" onclick="toggleQA(this)">
+                            Q6: Compare Slowly Changing Dimension (SCD) Type 2 and Type 4. When is Type 4 preferred?
+                        </button>
+                        <div class="qa-answer">
+                            <div class="qa-answer-content">
+                                <p><strong>Comparison:</strong></p>
+                                <ul>
+                                    <li><strong>SCD Type 2:</strong> Tracks history inline within the main dimension table by adding new rows with active flags and date ranges. Requires surrogate keys.</li>
+                                    <li><strong>SCD Type 4:</strong> Keeps the main dimension table thin by overwriting attributes (Type 1 behavior), while writing historical changes to a separate history/audit table.</li>
+                                </ul>
+                                <p><strong>When to use SCD Type 4:</strong></p>
+                                <ol>
+                                    <li><strong>High Frequency Changes:</strong> If dimension attributes update frequently (e.g. daily customer credit ratings), Type 2 will cause the dimension table to grow rapidly, slowing joins with fact tables. Type 4 keeps the main table compact.</li>
+                                    <li><strong>Audit Requirements:</strong> When historical changes are accessed rarely for audits but reporting queries require only the current active values.</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <footer>
+            Data Prep Studio • Multi-Tenant Enterprise Architecture Prep Guide • Built for Senior Engineers
+        </footer>
+
+    </main>
+
+</div>
+
+<!-- Interactive Javascript Engine -->
+<script>
+    // LocalStorage keys
+    const LOCAL_NOTES_KEY = 'prep_notes_store';
+    const LOCAL_CHECKBOX_KEY = 'prep_checkboxes_store';
+
+    // Global elements
+    const notesArea = document.getElementById('prep-notes');
+    const searchInput = document.getElementById('global-search');
+    const selfTestToggle = document.getElementById('self-test-toggle');
+    const contentCards = document.querySelectorAll('.content-card');
+    const qaCards = document.querySelectorAll('.qa-card');
+    const navCheckboxes = document.querySelectorAll('.nav-checkbox');
+    const progressFill = document.getElementById('progress-fill');
+    const progressPercent = document.getElementById('progress-percent');
+
+    // 1. Initialize Notes from LocalStorage
+    if (localStorage.getItem(LOCAL_NOTES_KEY)) {
+        notesArea.value = localStorage.getItem(LOCAL_NOTES_KEY);
+    }
+    notesArea.addEventListener('input', (e) => {
+        localStorage.setItem(LOCAL_NOTES_KEY, e.target.value);
+    });
+
+    // 2. Initialize Checkboxes & Progress from LocalStorage
+    let checkedMap = {};
+    try {
+        const saved = localStorage.getItem(LOCAL_CHECKBOX_KEY);
+        if (saved) checkedMap = JSON.parse(saved);
+    } catch(err) {
+        console.error("Failed to parse checkboxes", err);
+    }
+
+    navCheckboxes.forEach(cb => {
+        const section = cb.dataset.section;
+        if (checkedMap[section]) {
+            cb.checked = true;
+            // Highlight nav link
+            document.getElementById(`nav-l-${section}`).classList.add('active');
+        }
+
+        cb.addEventListener('change', (e) => {
+            const sec = e.target.dataset.section;
+            checkedMap[sec] = e.target.checked;
+            localStorage.setItem(LOCAL_CHECKBOX_KEY, JSON.stringify(checkedMap));
+            
+            const parentLink = document.getElementById(`nav-l-${sec}`);
+            if (e.target.checked) {
+                parentLink.classList.add('active');
+            } else {
+                parentLink.classList.remove('active');
+            }
+            updateProgress();
+        });
+    });
+
+    function updateProgress() {
+        const total = navCheckboxes.length;
+        let checkedCount = 0;
+        navCheckboxes.forEach(cb => { if (cb.checked) checkedCount++; });
+        
+        const pct = total > 0 ? Math.round((checkedCount / total) * 100) : 0;
+        progressFill.style.width = `${pct}%`;
+        progressPercent.textContent = `${pct}%`;
+    }
+    updateProgress();
+
+    // 3. Tab Switcher Logic inside Cards
+    document.querySelectorAll('.card-tab').forEach(tabBtn => {
+        tabBtn.addEventListener('click', (e) => {
+            const card = e.target.closest('.content-card');
+            const targetTab = e.target.dataset.tab;
+
+            // Remove active states on sister tabs in this card
+            card.querySelectorAll('.card-tab').forEach(btn => btn.classList.remove('active'));
+            card.querySelectorAll('.card-tab-content').forEach(content => content.classList.remove('active'));
+
+            // Set active states
+            e.target.classList.add('active');
+            card.querySelector(`#${targetTab}`).classList.add('active');
+        });
+    });
+
+    // 4. Q&A Accordion Toggle Function
+    function toggleQA(button) {
+        const qaCard = button.closest('.qa-card');
+        const isOpen = qaCard.classList.contains('open');
+
+        // Close all other Q&A cards
+        document.querySelectorAll('.qa-card').forEach(card => {
+            card.classList.remove('open');
+        });
+
+        // Toggle current card
+        if (!isOpen) {
+            qaCard.classList.add('open');
+        }
+    }
+
+    // 5. Global Search & Filter
+    searchInput.addEventListener('input', (e) => {
+        const query = e.target.value.toLowerCase().trim();
+
+        // Check if query is empty
+        if (query === "") {
+            // Restore cards visibility
+            contentCards.forEach(c => c.style.display = 'block');
+            qaCards.forEach(qa => qa.style.display = 'block');
+            return;
+        }
+
+        // Filter cards and Q&As
+        contentCards.forEach(card => {
+            const cardText = card.textContent.toLowerCase();
+            if (cardText.includes(query)) {
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        qaCards.forEach(qa => {
+            const qaText = qa.textContent.toLowerCase();
+            if (qaText.includes(query)) {
+                qa.style.display = 'block';
+                // Auto-open if query matches
+                qa.classList.add('open');
+            } else {
+                qa.style.display = 'none';
+                qa.classList.remove('open');
+            }
+        });
+    });
+
+    // Topic Category Filters
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            // Toggle active filter button
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            e.target.classList.add('active');
+
+            const cat = e.target.dataset.category;
+
+            contentCards.forEach(card => {
+                const cardCat = card.dataset.category;
+                if (cat === 'all' || cardCat === cat) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+    });
+
+    // 6. Active Recall / Self-Test Mode Toggle
+    selfTestToggle.addEventListener('click', () => {
+        document.body.classList.toggle('self-test-mode');
+        const isActive = document.body.classList.contains('self-test-mode');
+        selfTestToggle.style.background = isActive ? 'var(--accent-rose)' : 'rgba(30, 41, 59, 0.6)';
+    });
+
+    // 7. Copy Code Blocks Function
+    function copyCode(btn) {
+        const pre = btn.closest('.code-wrapper').querySelector('pre');
+        const codeText = pre.innerText;
+
+        navigator.clipboard.writeText(codeText).then(() => {
+            const originalText = btn.innerText;
+            btn.innerText = "Copied!";
+            btn.style.color = "var(--accent-emerald)";
+            
+            setTimeout(() => {
+                btn.innerText = originalText;
+                btn.style.color = "var(--text-muted)";
+            }, 1500);
+        }).catch(err => {
+            console.error("Failed to copy text", err);
+        });
+    }
+
+    // 8. Navigation link click behavior
+    document.querySelectorAll('aside.sidebar a').forEach(link => {
+        link.addEventListener('click', (e) => {
+            // Check screen width, if mobile sidebar could close here.
+        });
+    });
+</script>
+</body>
+</html>
